@@ -27,8 +27,8 @@ function newestCompletedFirst(a: SprintWithCounts, b: SprintWithCounts) {
 export default async function SprintsPage({ params }: SprintsPageProps) {
   const { projectId } = await params;
 
-  const [projects, project, sprints, doneCounts] = await Promise.all([
-    getProjects(),
+  const [nav, project, sprints, doneCounts] = await Promise.all([
+    getProjects(projectId),
     prisma.project.findUnique({
       where: { id: projectId },
       include: { epics: true },
@@ -50,7 +50,8 @@ export default async function SprintsPage({ params }: SprintsPageProps) {
       sidebar={
         <Sidebar
           projectId={projectId}
-          projects={projects}
+          projects={nav.projects}
+          closedCount={nav.closedCount}
           epics={project.epics}
           epicFilter={null}
         />

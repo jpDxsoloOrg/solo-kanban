@@ -22,8 +22,8 @@ const notDone = { status: { not: "DONE" as const } };
 export default async function BacklogPage({ params }: BacklogPageProps) {
   const { projectId } = await params;
 
-  const [projects, project, sprints, backlogIssues, doneCounts] = await Promise.all([
-    getProjects(),
+  const [nav, project, sprints, backlogIssues, doneCounts] = await Promise.all([
+    getProjects(projectId),
     prisma.project.findUnique({
       where: { id: projectId },
       include: { epics: true },
@@ -57,7 +57,8 @@ export default async function BacklogPage({ params }: BacklogPageProps) {
       sidebar={
         <Sidebar
           projectId={projectId}
-          projects={projects}
+          projects={nav.projects}
+          closedCount={nav.closedCount}
           epics={project.epics}
           epicFilter={null}
         />

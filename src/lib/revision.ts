@@ -7,7 +7,7 @@ import { prisma } from "@/lib/prisma";
  * stamps on create, update *and* updateMany (e.g. the order shifts when a
  * card moves), so any user-visible change touches at least one of them.
  */
-const TABLES = ["Project", "Epic", "Sprint", "Issue", "Subtask", "Comment"] as const;
+const TABLES = ["Project", "Epic", "Sprint", "Issue", "Subtask", "Comment", "ProjectSummary"] as const;
 
 /**
  * Per table:

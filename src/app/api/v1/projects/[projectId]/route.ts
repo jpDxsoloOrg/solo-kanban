@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import {
-  allowOnly, apiRoute, badRequest, noContent, ok, readBody, revalidateProject, stringField,
+  allowOnly, apiRoute, badRequest, booleanField, noContent, ok, readBody, revalidateProject, stringField,
 } from "@/lib/api/http";
 import {
   MAX_PROJECT_DESCRIPTION_LENGTH, MAX_PROJECT_NAME_LENGTH, projectJson, requireProject, sprintJson,
@@ -26,16 +26,26 @@ export const GET = apiRoute<Params>(async (_req, { projectId }) => {
   });
 });
 
-/** Rename a project or change its description. */
+/** Rename a project, change its description, or close (`closed: true`) / reopen it. */
 export const PATCH = apiRoute<Params>(async (req, { projectId }) => {
   await requireProject(projectId);
   const body = await readBody(req);
-  allowOnly(body, ["name", "description"]);
+  allowOnly(body, ["name", "description", "closed"]);
   const name = stringField(body, "name", { max: MAX_PROJECT_NAME_LENGTH });
   const description = stringField(body, "description", { max: MAX_PROJECT_DESCRIPTION_LENGTH, nullable: true });
-  if (name === undefined && description === undefined) throw badRequest("Nothing to update.");
+  const closed = booleanField(body, "closed");
+  if (name === undefined && description === undefined && closed === undefined) {
+    throw badRequest("Nothing to update.");
+  }
 
-  const project = await prisma.project.update({ where: { id: projectId }, data: { name, description } });
+  // Closing keeps the original close time if the project is already closed.
+  const current = await prisma.project.findUniqueOrThrow({ where: { id: projectId }, select: { closedAt: true } });
+  const closedAt =
+    closed === undefined ? undefined : closed ? (current.closedAt ?? new Date()) : null;
+  const project = await prisma.project.update({
+    where: { id: projectId },
+    data: { name, description, closedAt },
+  });
   revalidateProject(projectId);
   return ok(projectJson(project));
 });

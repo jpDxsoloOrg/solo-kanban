@@ -8,7 +8,7 @@ frontend:
         - npx prisma migrate deploy
     build:
       commands:
-        - env | grep -E '^(DATABASE_URL|DIRECT_DATABASE_URL|API_KEYS|AUTH_|ALLOWED_EMAILS)' | sed 's/=.*/=****/' || true
+        - env | grep -E '^(DATABASE_URL|DIRECT_DATABASE_URL|API_KEYS|AUTH_|ALLOWED_EMAILS|ANTHROPIC_API_KEY)' | sed 's/=.*/=****/' || true
         - echo "DATABASE_URL=$DATABASE_URL" > .env.production
         - echo "API_KEYS=$API_KEYS" >> .env.production
         - echo "AUTH_SECRET=$AUTH_SECRET" >> .env.production
@@ -17,6 +17,7 @@ frontend:
         - echo "ALLOWED_EMAILS=$ALLOWED_EMAILS" >> .env.production
         - echo "AUTH_URL=$AUTH_URL" >> .env.production
         - echo "AUTH_TRUST_HOST=true" >> .env.production
+        - echo "ANTHROPIC_API_KEY=$ANTHROPIC_API_KEY" >> .env.production
         - npm run build
   artifacts:
     baseDirectory: .next

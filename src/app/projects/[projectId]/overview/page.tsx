@@ -2,6 +2,10 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { getOverview } from "@/lib/overview";
+import { getProjects } from "@/actions/project-actions";
+import { getProjectSummaries } from "@/actions/summary-actions";
+import { aiSummariesEnabled } from "@/lib/ai/project-summary";
+import { ProjectStatusCards } from "@/components/overview/ProjectStatusCards";
 import { AppShell } from "@/components/layout/AppShell";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { EpicsOverview } from "@/components/overview/EpicsOverview";
@@ -23,15 +27,19 @@ interface OverviewPageProps {
 export default async function OverviewPage({ params }: OverviewPageProps) {
   const { projectId } = await params;
 
-  const [project, overview] = await Promise.all([
+  const [project, overview, nav] = await Promise.all([
     prisma.project.findUnique({
       where: { id: projectId },
       include: { epics: true },
     }),
     getOverview(),
+    getProjects(projectId),
   ]);
 
   if (!project) notFound();
+
+  const summaries = await getProjectSummaries(overview.map((p) => p.id));
+  const statusProjects = overview.map(({ id, name }) => ({ id, name, ...summaries[id] }));
 
   return (
     <AppShell
@@ -39,7 +47,8 @@ export default async function OverviewPage({ params }: OverviewPageProps) {
       sidebar={
         <Sidebar
           projectId={projectId}
-          projects={overview.map(({ id, name }) => ({ id, name }))}
+          projects={nav.projects}
+          closedCount={nav.closedCount}
           epics={project.epics}
           epicFilter={null}
         />
@@ -49,10 +58,11 @@ export default async function OverviewPage({ params }: OverviewPageProps) {
         <header>
           <h1 className="text-xl font-semibold text-foreground">Overview</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Sprints and epics across all your projects.
+            Where each open project stands, plus sprints and epics side by side.
           </p>
         </header>
 
+        <ProjectStatusCards projects={statusProjects} enabled={aiSummariesEnabled()} />
         <ProjectSummaryRow projects={overview} />
         <EpicsOverview projects={overview} />
       </div>

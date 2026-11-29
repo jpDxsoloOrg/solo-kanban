@@ -16,8 +16,8 @@ export default async function IssuePage({ params }: IssuePageProps) {
   const numericNumber = Number.parseInt(number, 10);
   if (!Number.isFinite(numericNumber)) notFound();
 
-  const [projects, project, issue, sprints] = await Promise.all([
-    getProjects(),
+  const [nav, project, issue, sprints] = await Promise.all([
+    getProjects(projectId),
     prisma.project.findUnique({
       where: { id: projectId },
       include: { epics: true },
@@ -43,7 +43,8 @@ export default async function IssuePage({ params }: IssuePageProps) {
       sidebar={
         <Sidebar
           projectId={projectId}
-          projects={projects}
+          projects={nav.projects}
+          closedCount={nav.closedCount}
           epics={project.epics}
           epicFilter={null}
         />

@@ -159,9 +159,10 @@ function shapeEpic(
   };
 }
 
-/** Every project (oldest first) with its sprint summary, counts and epics. */
+/** Every open project (oldest first) with its sprint summary, counts and epics. */
 export async function getOverview(): Promise<OverviewProject[]> {
   const projects = await prisma.project.findMany({
+    where: { closedAt: null },
     orderBy: [{ createdAt: "asc" }, { id: "asc" }],
     select: {
       id: true,

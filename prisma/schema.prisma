@@ -30,11 +30,34 @@ model Project {
   id          String   @id @default(cuid())
   name        String
   description String?
+  // Closed projects are hidden from the project switcher, the Overview and
+  // AI summaries, and can be reopened at any time. null = open.
+  closedAt    DateTime?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
   epics       Epic[]
   issues      Issue[]
   sprints     Sprint[]
+  summary     ProjectSummary?
+
+  @@index([closedAt])
+}
+
+// AI-written status summary of a project (Overview page). One per project,
+// regenerated when the project's data changes (see lib/ai/project-summary).
+model ProjectSummary {
+  id                String   @id @default(cuid())
+  projectId         String   @unique
+  project           Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  headline          String
+  recentlyCompleted String[]
+  inProgress        String[]
+  upNext            String[]
+  // Fingerprint of the project data the summary was written from.
+  revision          String
+  model             String
+  generatedAt       DateTime @default(now())
+  updatedAt         DateTime @updatedAt
 }
 
 model Epic {
