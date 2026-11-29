@@ -16,7 +16,10 @@ import { isNavigationError } from "./navigation-error";
 
 interface SidebarProps {
   projectId: string;
-  projects: { id: string; name: string }[];
+  /** Open projects, plus the current one when it is closed (flagged `closed`). */
+  projects: { id: string; name: string; closed?: boolean }[];
+  /** Number of closed projects; adds a "Closed projects" entry to the switcher. */
+  closedCount?: number;
   epics: Epic[];
   epicFilter: string | null;
 }
@@ -80,7 +83,10 @@ const HOVER_REVEAL =
 const iconButtonClass =
   "inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring pointer-fine:h-7 pointer-fine:w-7";
 
-export function Sidebar({ projectId, projects, epics, epicFilter }: SidebarProps) {
+/** Switcher value that opens the closed projects page. */
+const CLOSED_PROJECTS = "__closed__";
+
+export function Sidebar({ projectId, projects, closedCount = 0, epics, epicFilter }: SidebarProps) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -111,6 +117,10 @@ export function Sidebar({ projectId, projects, epics, epicFilter }: SidebarProps
   // Overview → Overview). Pages tied to one project's records (an issue, a
   // sprint report) fall back to the new project's board.
   const handleProjectSwitch = (newProjectId: string) => {
+    if (newProjectId === CLOSED_PROJECTS) {
+      router.push("/closed-projects");
+      return;
+    }
     const section = pathname.split("/")[3];
     const keep = ["board", "backlog", "sprints", "overview", "settings"];
     const isRecordPage = pathname.split("/").length > 4;
@@ -247,9 +257,14 @@ export function Sidebar({ projectId, projects, epics, epicFilter }: SidebarProps
         >
           {projects.map((p) => (
             <option key={p.id} value={p.id}>
-              {p.name}
+              {p.closed ? `${p.name} (closed)` : p.name}
             </option>
           ))}
+          {closedCount > 0 && (
+            <option value={CLOSED_PROJECTS}>
+              {`Closed projects (${closedCount})…`}
+            </option>
+          )}
         </Select>
         <Button
           intent="ghost"

@@ -95,6 +95,34 @@ such as `https://kanban.example.com`. Without it the server sees itself as
 Removing an address from `ALLOWED_EMAILS` signs that account out on its next
 request. Signing out also clears the pages the app saved for offline use.
 
+## AI project summaries
+
+The Overview page starts with a **Project status** card for each open project,
+written by Claude (`claude-opus-5-5`): a one-line headline, then what was
+**recently completed**, what's **in progress**, and what's **up next**, at a
+high level.
+
+- Turn it on by setting `ANTHROPIC_API_KEY` (in `.env` locally, and as an
+  Amplify environment variable when deployed). Without it the section says
+  summaries are off.
+- Summaries are stored in the database. A missing summary is written when you
+  open the Overview; a project that has changed gets a new one automatically
+  once its summary is 10 minutes old. Use a card's refresh button for a fresh
+  one at any time.
+- Each summary sends that project's board (titles, short description
+  excerpts, sprints, epics, recent comments) to the Anthropic API.
+- Closed projects aren't summarized.
+
+## Closing projects
+
+Close a project you're done with from **Settings → Close Project**. Closed
+projects disappear from the project list, the Overview and the AI summaries;
+nothing is deleted. Reopen one from **Closed projects…** at the bottom of the
+project list (or from its Settings page). In the API, `GET /projects` lists
+open projects by default (`?status=closed` or `?status=all` for the others),
+and `PATCH /projects/{id}` with `{"closed": true|false}` closes or reopens one;
+the MCP server has the same via `list_projects` and `update_project`.
+
 ## MCP server (Claude)
 
 Solo Kanban is also an [MCP](https://modelcontextprotocol.io) server, so Claude

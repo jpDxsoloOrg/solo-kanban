@@ -13,8 +13,8 @@ interface SprintReportPageProps {
 export default async function SprintReportPage({ params }: SprintReportPageProps) {
   const { projectId, sprintId } = await params;
 
-  const [projects, project, sprint] = await Promise.all([
-    getProjects(),
+  const [nav, project, sprint] = await Promise.all([
+    getProjects(projectId),
     prisma.project.findUnique({
       where: { id: projectId },
       include: { epics: true },
@@ -40,7 +40,8 @@ export default async function SprintReportPage({ params }: SprintReportPageProps
       sidebar={
         <Sidebar
           projectId={projectId}
-          projects={projects}
+          projects={nav.projects}
+          closedCount={nav.closedCount}
           epics={project.epics}
           epicFilter={null}
         />

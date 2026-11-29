@@ -2,15 +2,23 @@ import { prisma } from "@/lib/prisma";
 import { insertProject } from "@/lib/projects";
 import { fromDateInputValue } from "@/lib/sprint-dates";
 import {
-  allowOnly, apiRoute, badRequest, created, ok, readBody, requireString, revalidateProject, stringField,
+  allowOnly, apiRoute, badRequest, created, ok, parseEnum, readBody, requireString, revalidateProject,
+  stringField,
 } from "@/lib/api/http";
 import { MAX_PROJECT_DESCRIPTION_LENGTH, MAX_PROJECT_NAME_LENGTH, projectJson } from "@/lib/api/resources";
 
 export const dynamic = "force-dynamic";
 
-/** List projects, oldest first. */
-export const GET = apiRoute(async () => {
-  const projects = await prisma.project.findMany({ orderBy: [{ createdAt: "asc" }, { id: "asc" }] });
+const PROJECT_STATUSES = ["OPEN", "CLOSED", "ALL"] as const;
+
+/** List projects, oldest first. `?status=open` (default), `closed` or `all`. */
+export const GET = apiRoute(async (req) => {
+  const raw = req.nextUrl.searchParams.get("status");
+  const status = raw ? parseEnum(raw, "status", PROJECT_STATUSES) : "OPEN";
+  const projects = await prisma.project.findMany({
+    where: status === "ALL" ? {} : { closedAt: status === "OPEN" ? null : { not: null } },
+    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+  });
   return ok(projects.map(projectJson));
 });
 

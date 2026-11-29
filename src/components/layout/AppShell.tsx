@@ -5,6 +5,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { LiveRefresh } from "@/components/live/LiveRefresh";
 import { LiveDot, LiveIndicator } from "@/components/live/LiveUpdatesControl";
 import { OfflineBanner } from "@/components/pwa/OfflineBanner";
+import { ClosedProjectBanner } from "@/components/projects/ClosedProjectBanner";
 import { AppIcon } from "./AppIcon";
 import { setSidebarCollapsed, useSidebarCollapsed } from "./sidebar-state";
 
@@ -24,16 +25,18 @@ const MD_QUERY = "(min-width: 48rem)";
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-/** Reads the project name off a <Sidebar projectId projects /> element. */
-function projectNameFromSidebar(sidebar: ReactNode): string | null {
+/** Reads the current project off a <Sidebar projectId projects /> element. */
+function projectFromSidebar(
+  sidebar: ReactNode
+): { id: string; name: string; closed?: boolean } | null {
   if (!isValidElement<{ projectId?: unknown; projects?: unknown }>(sidebar)) return null;
   const { projectId, projects } = sidebar.props;
   if (typeof projectId !== "string" || !Array.isArray(projects)) return null;
   const project = projects.find(
-    (p): p is { id: string; name: string } =>
+    (p): p is { id: string; name: string; closed?: boolean } =>
       typeof p === "object" && p !== null && p.id === projectId && typeof p.name === "string"
   );
-  return project?.name ?? null;
+  return project ?? null;
 }
 
 /**
@@ -52,7 +55,8 @@ export function AppShell({ sidebar, children, title }: AppShellProps) {
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const wasOpenRef = useRef(false);
 
-  const heading = title ?? projectNameFromSidebar(sidebar) ?? APP_NAME;
+  const currentProject = projectFromSidebar(sidebar);
+  const heading = title ?? currentProject?.name ?? APP_NAME;
 
   // Close the drawer whenever the route (path or query) changes.
   const routeKey = `${pathname}?${searchParams.toString()}`;
@@ -269,6 +273,7 @@ export function AppShell({ sidebar, children, title }: AppShellProps) {
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         {/* Offline / saved-copy notice; refreshes the page on reconnect. */}
         <OfflineBanner />
+        {currentProject?.closed && <ClosedProjectBanner projectId={currentProject.id} />}
 
         <main
           id="main-content"

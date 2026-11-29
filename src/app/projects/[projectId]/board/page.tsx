@@ -16,8 +16,8 @@ export default async function BoardPage({ params, searchParams }: BoardPageProps
   const { projectId } = await params;
   const { epic: epicFilter } = await searchParams;
 
-  const [projects, project, activeSprint, plannedSprints, backlogCount] = await Promise.all([
-    getProjects(),
+  const [nav, project, activeSprint, plannedSprints, backlogCount] = await Promise.all([
+    getProjects(projectId),
     prisma.project.findUnique({
       where: { id: projectId },
       include: { epics: true },
@@ -56,7 +56,8 @@ export default async function BoardPage({ params, searchParams }: BoardPageProps
       sidebar={
         <Sidebar
           projectId={projectId}
-          projects={projects}
+          projects={nav.projects}
+          closedCount={nav.closedCount}
           epics={project.epics}
           epicFilter={epicFilter ?? null}
         />

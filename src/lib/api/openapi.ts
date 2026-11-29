@@ -118,7 +118,20 @@ export function buildOpenApiSpec() {
     ],
     paths: {
       "/projects": {
-        get: op("Projects", "List projects", { 200: { description: "Projects, oldest first.", content: dataOf({ type: "array", items: ref("Project") }) } }),
+        get: op(
+          "Projects",
+          "List projects",
+          { 200: { description: "Projects, oldest first.", content: dataOf({ type: "array", items: ref("Project") }) }, ...errors(400) },
+          {
+            parameters: [
+              query("status", "`open` (default) hides closed projects; `closed` lists only those; `all` lists both.", {
+                type: "string",
+                enum: ["open", "closed", "all"],
+                default: "open",
+              }),
+            ],
+          },
+        ),
         post: op(
           "Projects",
           "Create a project",
@@ -151,6 +164,10 @@ export function buildOpenApiSpec() {
               properties: {
                 name: str({ maxLength: MAX_PROJECT_NAME_LENGTH }),
                 description: nullable(str({ maxLength: MAX_PROJECT_DESCRIPTION_LENGTH })),
+                closed: {
+                  type: "boolean",
+                  description: "true closes the project (hidden from the project list and Overview); false reopens it.",
+                },
               },
             }),
           },
@@ -483,7 +500,14 @@ export function buildOpenApiSpec() {
         },
         Project: {
           type: "object",
-          properties: { id: str(), name: str(), description: nullable(str()), createdAt: dateTime, updatedAt: dateTime },
+          properties: {
+            id: str(),
+            name: str(),
+            description: nullable(str()),
+            closedAt: nullable({ ...dateTime, description: "When the project was closed; null while it is open." }),
+            createdAt: dateTime,
+            updatedAt: dateTime,
+          },
         },
         ProjectDetail: {
           allOf: [

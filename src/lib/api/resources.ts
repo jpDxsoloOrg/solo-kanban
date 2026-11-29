@@ -85,6 +85,8 @@ export function projectJson(project: Project) {
     id: project.id,
     name: project.name,
     description: project.description,
+    /** When the project was closed; null while it is open. */
+    closedAt: project.closedAt,
     createdAt: project.createdAt,
     updatedAt: project.updatedAt,
   };

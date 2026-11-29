@@ -103,7 +103,7 @@ const READ_ONLY = { readOnlyHint: true, openWorldHint: false } as const;
 const WRITE = { readOnlyHint: false, destructiveHint: false, openWorldHint: false } as const;
 
 const INSTRUCTIONS = `Solo Kanban is a personal kanban board. Work is organised as:
-- Projects, each with epics (colored labels), sprints and issues.
+- Projects (open or closed; closed ones are archived but can be reopened), each with epics (colored labels), sprints and issues.
 - Issues are identified by their per-project number (#42) plus the project id. Statuses are board columns: OPEN, IN_PROGRESS, REVIEW, DONE. Priorities: LOW, MEDIUM, HIGH, URGENT.
 - An issue is either in a sprint or in the backlog (sprint null). A project has at most one ACTIVE sprint, which is what the board shows; pass sprintId "active" to target it.
 - Issues can have child issues (subtasks), one level deep: create one with parentNumber. A parent moves forward automatically when its children start or all finish.
@@ -123,8 +123,15 @@ export function createMcpServer(ctx: McpCallContext): McpServer {
 
   server.registerTool(
     "list_projects",
-    { title: "List projects", description: "List all projects (id, name, description), oldest first.", annotations: READ_ONLY },
-    () => callRoute(ctx, projectsRoute.GET, "/projects", {}),
+    {
+      title: "List projects",
+      description:
+        "List projects (id, name, description, closedAt), oldest first. Closed projects are hidden unless status is " +
+        '"closed" or "all".',
+      inputSchema: { status: z.enum(["open", "closed", "all"]).optional().describe('Default "open".') },
+      annotations: READ_ONLY,
+    },
+    ({ status }) => callRoute(ctx, projectsRoute.GET, "/projects", {}, { query: { status } }),
   );
 
   server.registerTool(
@@ -150,6 +157,25 @@ export function createMcpServer(ctx: McpCallContext): McpServer {
       annotations: WRITE,
     },
     (args) => callRoute(ctx, projectsRoute.POST, "/projects", {}, { method: "POST", body: args }),
+  );
+
+  server.registerTool(
+    "update_project",
+    {
+      title: "Update project",
+      description:
+        "Rename a project, change its description, or close it (closed: true hides it from the project list and " +
+        "Overview; nothing is deleted) / reopen it (closed: false).",
+      inputSchema: {
+        projectId,
+        name: z.string().min(1).max(200).optional(),
+        description: z.string().max(5000).nullable().optional(),
+        closed: z.boolean().optional(),
+      },
+      annotations: { ...WRITE, idempotentHint: true },
+    },
+    ({ projectId, ...body }) =>
+      callRoute(ctx, projectRoute.PATCH, `/projects/${projectId}`, { projectId }, { method: "PATCH", body }),
   );
 
   // -------------------------------------------------------------------------

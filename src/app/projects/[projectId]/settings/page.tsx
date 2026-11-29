@@ -11,7 +11,7 @@ interface SettingsPageProps {
 
 export default async function SettingsPage({ params }: SettingsPageProps) {
   const { projectId } = await params;
-  const projects = await getProjects();
+  const nav = await getProjects(projectId);
 
   const project = await prisma.project.findUnique({
     where: { id: projectId },
@@ -30,7 +30,8 @@ export default async function SettingsPage({ params }: SettingsPageProps) {
       sidebar={
         <Sidebar
           projectId={projectId}
-          projects={projects}
+          projects={nav.projects}
+          closedCount={nav.closedCount}
           epics={project.epics}
           epicFilter={null}
         />
